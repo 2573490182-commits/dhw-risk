@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手写板认知风险计算器</title>
+
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5b6170,#9aa1ad);--line:light-dark(#d9dce2,#2a2f38);--up:light-dark(#c1121f,#ff6b6b);--down:light-dark(#0b4f8a,#6aa9ff);--panel:light-dark(#f6f7f9,#161a21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Serif SC","Songti SC",serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.08;margin:0 0 28px;font-weight:600;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:10px 14px;align-items:center}
+label{font-size:15px}
+input,select{font:inherit;font-size:16px;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:100%;text-align:right}
+input:focus,select:focus{outline:2px solid var(--down);outline-offset:1px}
+.sec{grid-column:1/-1;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.btns{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.res{background:var(--panel);border-radius:10px;padding:clamp(18px,3vw,32px)}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.big{font-size:clamp(44px,7vw,72px);line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
+.cap{font-size:14px;color:var(--mute)}
+.scale{position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--line),var(--line));margin:22px 0 6px}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--ink);transition:width .25s}
+.cut{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--up)}
+.verdict{font-size:18px;margin:14px 0 0}
+.bars{margin-top:22px;display:grid;gap:6px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.track{position:relative;height:16px}
+.track::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mute)}
+.bar{position:absolute;top:2px;height:12px;border-radius:2px}
+.note{font-size:13px;color:var(--mute);margin-top:22px;max-width:75ch}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px 16px}
+.card .big{font-size:clamp(40px,6vw,60px)}
+.card .big.hi{color:var(--up)}
+.gauge{position:relative;height:12px;border-radius:6px;margin:14px 0 4px;background:linear-gradient(90deg,#E8F1EE,#F6E3B4 40%,#E9A3A0 75%,#B5394A)}
+.gauge .mk{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink);transition:left .25s}
+.gauge .ct{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff}
+.gl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.radar{margin-top:20px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 8px 6px}
+.radar h2{font-size:15px;font-weight:600;margin:2px 8px 0}
+.radar svg{display:block;width:100%;height:auto;max-width:600px;margin:0 auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:2px 8px 6px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+details{margin-top:16px;font-size:14px}
+summary{cursor:pointer;color:var(--mute);min-height:32px}
+@media (prefers-reduced-motion:reduce){.gauge .mk{transition:none}}
+
+</style></head><body>
+<div class="band">
+<h1>手写板认知风险计算器</h1>
+<div class="grid">
+<form id="f" autocomplete="off"></form>
+<div class="res" aria-live="polite">
+<div class="cards">
+<div class="card"><div class="big" id="pi">–</div><div class="cap">认知受损风险</div>
+<div class="gauge" aria-hidden="true"><div class="ct" id="cutmark"></div><div class="mk" id="mki"></div></div><div class="gl"><span>0</span><span>100%</span></div></div>
+<div class="card"><div class="big" id="pd">–</div><div class="cap">痴呆风险</div>
+<div class="gauge" aria-hidden="true"><div class="mk" id="mkd"></div></div><div class="gl"><span>0</span><span>100%</span></div></div>
+</div>
+<p class="verdict" id="verdict"></p>
+<div class="radar"><h2>7 项表型与健康人比较</h2>
+<svg id="rad" viewBox="-70 0 660 455" role="img" aria-label="7 项表型在健康对照中的百分位雷达图"></svg>
+<div class="legend"><span><i style="background:light-dark(#e9ecef,#232831)"></i>健康范围</span><span><i style="background:var(--up);border-radius:50%;width:10px"></i>超出健康范围</span></div>
+</div>
+<details><summary>各项对风险的贡献（与门诊平均就诊者相比）</summary><div class="bars" id="bars"></div></details>
+</div>
+</div>
+</div>
+<script>
+{
+const M={"V":[{"k":"Temporal_organization","n":"书写时序","mu":0.185302,"sd":0.861352,"b":1.20798,"med":-0.015918},{"k":"Movement_regulation","n":"运动调节","mu":-0.018764,"sd":0.832729,"b":0.242877,"med":0.076079},{"k":"Geometric_variability","n":"字形几何变异","mu":0.151643,"sd":0.659337,"b":0.076244,"med":-0.055009},{"k":"Linguistic_load_response","n":"语言负荷反应","mu":0.03166,"sd":1.013084,"b":0.029019,"med":-0.095416},{"k":"Process_time_and_pauses","n":"立方体耗时与停顿","mu":0.03045,"sd":0.784816,"b":-0.041923,"med":0.030737},{"k":"Line_organization","n":"立方体线条组织","mu":0.230368,"sd":0.799405,"b":-0.103428,"med":0.069486},{"k":"Spatial_construction_error","n":"立方体空间构建","mu":0.13171,"sd":0.608492,"b":-0.03224,"med":0.093203}],"age":{"mu":68.463768,"sd":9.620449,"b":0.455318},"sex":{"mu":0.34058,"sd":0.473904,"b":-0.063007},"t1":-2.119598,"t2":0.956954,"cut":0.8976};
+const HC={"Temporal_organization":[-1.0583,-1.0069,-0.9962,-0.9741,-0.9642,-0.9491,-0.9359,-0.9061,-0.8863,-0.8781,-0.8642,-0.8509,-0.8349,-0.8299,-0.8226,-0.82,-0.8112,-0.8088,-0.7982,-0.7903,-0.7802,-0.7659,-0.7618,-0.757,-0.7431,-0.7402,-0.7378,-0.7368,-0.7344,-0.7296,-0.725,-0.7188,-0.7176,-0.7073,-0.7002,-0.6941,-0.6873,-0.6814,-0.6752,-0.6633,-0.6459,-0.6432,-0.6347,-0.6318,-0.6309,-0.6195,-0.6069,-0.6024,-0.5762,-0.5651,-0.5446,-0.5315,-0.5159,-0.5122,-0.5024,-0.499,-0.4964,-0.4917,-0.4903,-0.488,-0.4852,-0.4799,-0.4764,-0.4753,-0.4696,-0.4464,-0.4177,-0.3972,-0.3871,-0.3764,-0.3653,-0.365,-0.3462,-0.3187,-0.2897,-0.2778,-0.2718,-0.2565,-0.2475,-0.2224,-0.1976,-0.1835,-0.1346,-0.0895,-0.0856,-0.0771,-0.0506,-0.0475,-0.0302,0.0105,0.0338,0.0903,0.1193,0.2067,0.3494,0.4048,0.471,0.5131,0.5919],"Movement_regulation":[-2.7962,-2.7645,-2.7566,-2.7338,-2.7069,-2.664,-2.6149,-2.5718,-2.5525,-2.5395,-2.5166,-2.4979,-2.4931,-2.4793,-2.4687,-2.399,-2.3475,-2.3006,-2.2848,-2.2666,-2.2588,-2.2566,-2.2441,-2.2274,-2.1553,-2.132,-2.0893,-2.0724,-2.0583,-2.0485,-2.0384,-2.0194,-2.0131,-2.0083,-2.0007,-1.9944,-1.9702,-1.9628,-1.935,-1.9139,-1.8969,-1.8792,-1.8732,-1.863,-1.8467,-1.8338,-1.831,-1.8282,-1.8117,-1.8009,-1.7944,-1.7856,-1.7449,-1.7223,-1.6731,-1.6687,-1.6142,-1.578,-1.5434,-1.5149,-1.481,-1.4602,-1.4431,-1.4164,-1.3757,-1.3716,-1.3474,-1.3058,-1.2893,-1.2703,-1.2404,-1.2036,-1.1868,-1.1755,-1.1684,-1.163,-1.0688,-1.0244,-0.9966,-0.977,-0.9712,-0.9355,-0.9207,-0.8273,-0.7864,-0.7473,-0.7024,-0.6891,-0.6531,-0.6204,-0.5481,-0.5038,-0.4275,-0.3714,-0.3015,-0.2811,-0.1907,-0.0988,-0.0109],"Geometric_variability":[-1.2045,-1.1715,-1.0533,-1.0066,-0.9749,-0.955,-0.9375,-0.9306,-0.9225,-0.9179,-0.8721,-0.8541,-0.8169,-0.8103,-0.8089,-0.8049,-0.8037,-0.7869,-0.7691,-0.7639,-0.7457,-0.735,-0.725,-0.7167,-0.6928,-0.6824,-0.6792,-0.6611,-0.6516,-0.6467,-0.6324,-0.6279,-0.615,-0.612,-0.6114,-0.608,-0.6028,-0.5965,-0.5884,-0.5783,-0.5741,-0.5694,-0.5663,-0.561,-0.5569,-0.5397,-0.5251,-0.5057,-0.4977,-0.4921,-0.4824,-0.4729,-0.4591,-0.455,-0.4431,-0.438,-0.4315,-0.4278,-0.4243,-0.4205,-0.4109,-0.403,-0.3884,-0.3833,-0.3722,-0.3605,-0.3546,-0.3498,-0.335,-0.3236,-0.3157,-0.3088,-0.3067,-0.3054,-0.3039,-0.2915,-0.2695,-0.2386,-0.1946,-0.1839,-0.182,-0.1662,-0.1546,-0.1493,-0.136,-0.1345,-0.1201,-0.1149,-0.0915,-0.0738,-0.0435,-0.0281,-0.0131,0.0248,0.0765,0.1876,0.2195,0.3132,0.4315],"Linguistic_load_response":[-2.1914,-1.5664,-1.54,-1.3872,-1.2981,-1.2437,-1.136,-1.0878,-1.0391,-0.994,-0.9783,-0.9643,-0.936,-0.9258,-0.9147,-0.9034,-0.8897,-0.8605,-0.8459,-0.8055,-0.7888,-0.7753,-0.7588,-0.7469,-0.7188,-0.7167,-0.7142,-0.705,-0.6681,-0.6556,-0.6317,-0.6276,-0.6243,-0.6194,-0.6167,-0.6001,-0.5655,-0.5455,-0.5406,-0.5289,-0.4995,-0.4809,-0.464,-0.4473,-0.4212,-0.3919,-0.3857,-0.3608,-0.346,-0.3315,-0.3109,-0.29,-0.2785,-0.2538,-0.2427,-0.2366,-0.2274,-0.219,-0.2145,-0.208,-0.2008,-0.18,-0.1479,-0.1434,-0.1319,-0.111,-0.0918,-0.0809,-0.0554,-0.0376,-0.0307,0.0326,0.0567,0.0718,0.1061,0.1393,0.1604,0.1724,0.1783,0.1842,0.1922,0.2275,0.2928,0.3296,0.4017,0.4271,0.4718,0.5222,0.6243,0.7035,0.7451,0.7652,0.806,0.9194,0.9476,1.0373,1.126,1.7015,1.88],"Process_time_and_pauses":[-1.6863,-1.6478,-1.6145,-1.584,-1.5342,-1.5242,-1.5002,-1.4514,-1.4368,-1.4321,-1.4166,-1.381,-1.3786,-1.3711,-1.3505,-1.3333,-1.3315,-1.3129,-1.3061,-1.2912,-1.2836,-1.2725,-1.2643,-1.2526,-1.2501,-1.2462,-1.2328,-1.2297,-1.2265,-1.222,-1.2174,-1.2118,-1.2071,-1.1877,-1.1755,-1.1604,-1.1388,-1.1202,-1.1152,-1.1092,-1.1048,-1.0906,-1.0806,-1.0743,-1.0712,-1.0617,-1.0408,-1.015,-1.0108,-0.9933,-0.9834,-0.9704,-0.9661,-0.9608,-0.8951,-0.8908,-0.8861,-0.8771,-0.8691,-0.8563,-0.8368,-0.8039,-0.7806,-0.7687,-0.7448,-0.7188,-0.6961,-0.6721,-0.6627,-0.6467,-0.6273,-0.6181,-0.5996,-0.5894,-0.5813,-0.533,-0.5171,-0.5068,-0.4985,-0.4543,-0.4489,-0.4212,-0.4014,-0.3561,-0.2929,-0.2537,-0.2179,-0.1954,-0.1172,0.037,0.0763,0.0957,0.1199,0.1526,0.1858,0.2392,0.3338,0.4982,0.8491],"Line_organization":[-1.1049,-1.0836,-1.0698,-1.0569,-1.0158,-1.0064,-0.971,-0.9663,-0.9653,-0.9604,-0.9512,-0.9365,-0.9358,-0.9341,-0.9142,-0.8924,-0.8876,-0.8854,-0.8811,-0.867,-0.8653,-0.8479,-0.8456,-0.842,-0.8403,-0.8337,-0.8259,-0.8161,-0.8056,-0.7806,-0.7439,-0.7078,-0.6985,-0.6701,-0.6677,-0.6638,-0.6571,-0.6455,-0.6337,-0.6266,-0.6168,-0.6027,-0.5968,-0.5882,-0.5781,-0.5696,-0.5577,-0.5492,-0.5398,-0.5359,-0.533,-0.5284,-0.5248,-0.5192,-0.5179,-0.5083,-0.4978,-0.4948,-0.4937,-0.487,-0.4725,-0.4658,-0.4634,-0.456,-0.4496,-0.449,-0.4454,-0.4436,-0.436,-0.4306,-0.4254,-0.4189,-0.414,-0.3963,-0.3804,-0.3759,-0.3741,-0.3719,-0.3681,-0.3648,-0.3599,-0.3519,-0.3444,-0.3366,-0.3196,-0.3041,-0.2861,-0.2842,-0.2785,-0.2739,-0.2618,-0.2567,-0.2533,-0.2505,-0.2227,-0.2038,-0.1846,-0.1697,0.0692],"Spatial_construction_error":[-1.1339,-1.0852,-1.0445,-1.0242,-0.9952,-0.9592,-0.9398,-0.9131,-0.9047,-0.8951,-0.8824,-0.8749,-0.8473,-0.8137,-0.7897,-0.7648,-0.7202,-0.6828,-0.6699,-0.6596,-0.6556,-0.6474,-0.6454,-0.6377,-0.6309,-0.6185,-0.6169,-0.614,-0.6073,-0.6039,-0.6031,-0.5961,-0.5561,-0.5492,-0.5421,-0.5388,-0.5253,-0.5167,-0.5138,-0.5065,-0.4967,-0.4798,-0.4654,-0.4435,-0.4219,-0.4159,-0.4035,-0.3803,-0.3767,-0.3731,-0.3633,-0.3325,-0.3306,-0.3141,-0.2819,-0.2715,-0.2614,-0.2546,-0.2508,-0.2446,-0.2327,-0.2171,-0.1926,-0.1605,-0.1443,-0.1099,-0.1092,-0.1068,-0.086,-0.0769,-0.0736,-0.0699,-0.0615,-0.0479,-0.0437,-0.0266,-0.0098,-0.0038,0.0013,0.0186,0.0332,0.0514,0.0629,0.0731,0.1038,0.1188,0.159,0.1986,0.2062,0.2142,0.2431,0.2669,0.2743,0.3682,0.4493,0.5616,0.6734,0.8722,0.9196]};
+const sig=x=>1/(1+Math.exp(-x));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 百分位：只嵌入 160 名健康对照的第 1–99 百分位点（汇总值，不含个体数据），线性插值
+function pct(k,x){const G=HC[k];let lt=0,le=0;for(const v of G){if(v<x)lt++;if(v<=x)le++}
+  if(lt===0&&le===0)return 0.5;if(lt===G.length)return 99.5;
+  if(le>lt)return (lt+1+le)/2;return lt+(x-G[lt-1])/(G[lt]-G[lt-1])}
+function risk(vals,age,sex){
+  const c=M.V.map((v,i)=>{const x=vals[i]==null||isNaN(vals[i])?v.med:vals[i];return v.b*(x-v.mu)/v.sd});
+  const a=isNaN(age)?M.age.mu:age;c.push(M.age.b*(a-M.age.mu)/M.age.sd);c.push(M.sex.b*(sex-M.sex.mu)/M.sex.sd);
+  const eta=c.reduce((p,q)=>p+q,0);return {c,pi:sig(eta-M.t1),pd:sig(eta-M.t2)}}
+if(typeof module!=='undefined'){module.exports={pct,risk,M};}
+if(typeof document!=='undefined'){
+const f=document.getElementById('f');
+const SHORT=['书写时序','运动调节','字形几何变异','语言负荷反应','立方体耗时与停顿','立方体线条组织','立方体空间构建'];
+let h='<div class="sec">书写</div>';
+M.V.forEach((v,i)=>{if(i===4)h+='<div class="sec">立方体</div>';h+=`<label for="${v.k}">${esc(v.n)}</label><input id="${v.k}" type="number" step="0.01" inputmode="decimal" placeholder="${v.med.toFixed(2)}">`});
+h+='<div class="sec">人口学</div><label for="age">年龄（岁）</label><input id="age" type="number" step="1" min="18" max="110" value="68"><label for="sex">性别</label><select id="sex"><option value="0">女</option><option value="1">男</option></select>';
+h+='<div class="btns"><button type="button" id="reset">清空表型</button></div>';
+f.innerHTML=h;
+const NAMES=[...M.V.map(v=>v.n),'年龄','性别'];
+const W=520,H=450,CX=260,CY=222,R=168,N=7;
+const ang=i=>-Math.PI/2-i*2*Math.PI/N;   // 从正上方逆时针，与补充图 38 一致
+const P=(i,r)=>[CX+r*Math.cos(ang(i)),CY+r*Math.sin(ang(i))];
+function radar(vals){
+  const ring=r=>{let d='';for(let i=0;i<N;i++){const [x,y]=P(i,r);d+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}return d+'Z'};
+  const circ=(r,cls)=>`<circle cx="${CX}" cy="${CY}" r="${r}" ${cls}/>`;
+  let s=circ(R*0.95,'fill="light-dark(#e9ecef,#232831)"');
+  s+=circ(R*0.5,'fill="none" stroke="light-dark(#c9ced5,#3a414c)" stroke-width="1"');
+  s+=circ(R*0.95,'fill="none" stroke="light-dark(#8a9099,#7d8590)" stroke-width="1.2" stroke-dasharray="5 4"');
+  for(let i=0;i<N;i++){const [x,y]=P(i,R);s+=`<line x1="${CX}" y1="${CY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="light-dark(#d5d9de,#323843)" stroke-width="1"/>`}
+  {const g=-Math.PI/2-Math.PI/N;[[0.5,'50'],[0.95,'95']].forEach(([f,t])=>{s+=`<text x="${(CX+R*f*Math.cos(g)).toFixed(1)}" y="${(CY+R*f*Math.sin(g)-3).toFixed(1)}" font-size="11" fill="var(--mute)" text-anchor="middle">${t}</text>`})}
+  const pts=[];vals.forEach((x,i)=>{if(x!=null&&!isNaN(x)){const p=pct(M.V[i].k,x);pts.push({i,p})}});
+  if(pts.length>=3){const d=pts.map((o,j)=>{const [x,y]=P(o.i,R*Math.min(o.p,100)/100);return (j?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join('')+'Z';
+    s+=`<path d="${d}" fill="#1F6F8B" fill-opacity=".22" stroke="#1F6F8B" stroke-width="2.2" stroke-linejoin="round"/>`}
+  pts.forEach(o=>{const [x,y]=P(o.i,R*Math.min(o.p,100)/100);const hi=o.p>=95;
+    s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${hi?6:4}" fill="${hi?'var(--up)':'#1F6F8B'}" stroke="var(--bg)" stroke-width="${hi?1.5:0}"/>`});
+  for(let i=0;i<N;i++){const [x,y]=P(i,R+22);const c=Math.cos(ang(i));const anchor=Math.abs(c)<0.2?'middle':(c>0?'start':'end');
+    const o=pts.find(q=>q.i===i);const col=i<4?'#1F6F8B':'#C0612B';
+    const sub=o?(o.p>99?'高于第 99 百分位':o.p<1?'低于第 1 百分位':`第 ${Math.round(o.p)} 百分位`):'未填';
+    s+=`<text x="${x.toFixed(1)}" y="${(y-2).toFixed(1)}" text-anchor="${anchor}" font-size="16" fill="${col}" font-weight="600">${esc(SHORT[i])}</text>`;
+    s+=`<text x="${x.toFixed(1)}" y="${(y+17).toFixed(1)}" text-anchor="${anchor}" font-size="14" fill="${o&&o.p>=95?'var(--up)':'var(--mute)'}">${sub}</text>`}
+  document.getElementById('rad').innerHTML=s;
+}
+function calc(){
+  const vals=M.V.map(v=>{const el=document.getElementById(v.k);return el.value===''?null:parseFloat(el.value)});
+  const age=parseFloat(document.getElementById('age').value);const sex=parseFloat(document.getElementById('sex').value);
+  const {c,pi,pd}=risk(vals,age,sex);
+  const ei=document.getElementById('pi');ei.textContent=Math.round(pi*100)+'%';ei.classList.toggle('hi',pi>=M.cut);
+  document.getElementById('pd').textContent=Math.round(pd*100)+'%';
+  document.getElementById('mki').style.left=(pi*100).toFixed(1)+'%';document.getElementById('mkd').style.left=(pd*100).toFixed(1)+'%';
+  document.getElementById('verdict').textContent=pi>=M.cut?'高于切点：提示认知受损，建议进一步评估。':'低于切点：未提示认知受损。';
+  const mx=Math.max(1.6,...c.map(Math.abs));
+  document.getElementById('bars').innerHTML=c.map((v,i)=>{const w=Math.abs(v)/mx*50;const left=v>=0?50:50-w;return `<div class="row"><span>${esc(NAMES[i])}</span><div class="track"><div class="bar" style="left:${left}%;width:${w}%;background:var(${v>=0?'--up':'--down'})"></div></div></div>`}).join('');
+  radar(vals);
+}
+document.getElementById('cutmark').style.left=(M.cut*100)+'%';
+
+f.addEventListener('input',calc);
+document.getElementById('reset').addEventListener('click',()=>{M.V.forEach(v=>document.getElementById(v.k).value='');calc()});
+calc();
+}
+}
+
+</script>
+</body></html>

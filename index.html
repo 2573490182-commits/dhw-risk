@@ -3,7 +3,7 @@
 <title>DHW Cognitive Risk Calculator</title>
 
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5b6170,#9aa1ad);--line:light-dark(#d9dce2,#2a2f38);--up:light-dark(#c1121f,#ff6b6b);--down:light-dark(#0b4f8a,#6aa9ff);--panel:light-dark(#f6f7f9,#161a21)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#474c58,#9aa1ad);--line:light-dark(#d9dce2,#2a2f38);--up:light-dark(#a8322f,#ff8a80);--hi:light-dark(#1b2f6b,#9fb4ff);--wr:light-dark(#2f6bd8,#7aa6ff);--dr:light-dark(#e0605a,#ff9a92);--down:light-dark(#2f6bd8,#7aa6ff);--panel:light-dark(#f6f7f9,#161a21)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,"Times New Roman",serif;overflow-x:clip}
@@ -38,13 +38,13 @@ button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:
 .card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px 16px}
 .card .big{font-size:clamp(40px,6vw,60px)}
 .card .big.hi{color:var(--up)}
-.gauge{position:relative;height:12px;border-radius:6px;margin:14px 0 4px;background:linear-gradient(90deg,#E8F1EE,#F6E3B4 40%,#E9A3A0 75%,#B5394A)}
-.gauge .mk{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink);transition:left .25s}
-.gauge .ct{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff}
+.gauge{position:relative;height:10px;border-radius:5px;margin:16px 0 6px;background:linear-gradient(90deg,#F4F5F7,#FBE6E2 33%,#F6C6BF 66%,#EDA39A)}
+.gauge .mk{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:3px solid #C2453F;box-sizing:border-box;transition:left .25s}
+.gauge .ct{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;border-radius:1px;background:#1b2f6b}
 .gl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
 .radar{margin-top:20px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 8px 6px}
 .radar h2{font-size:15px;font-weight:600;margin:2px 8px 0}
-.radar svg{display:block;width:100%;height:auto;max-width:600px;margin:0 auto}
+.radar svg{display:block;width:100%;height:auto;max-width:640px;margin:0 auto}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:2px 8px 6px}
 .legend i{display:inline-block;width:14px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:6px}
 details{margin-top:16px;font-size:14px}
@@ -65,8 +65,8 @@ summary{cursor:pointer;color:var(--mute);min-height:32px}
 </div>
 <p class="verdict" id="verdict"></p>
 <div class="radar"><h2>Seven phenotypes compared with healthy controls</h2>
-<svg id="rad" viewBox="-70 0 660 455" role="img" aria-label="Radar chart of the seven phenotypes as percentiles among healthy controls"></svg>
-<div class="legend"><span><i style="background:light-dark(#e9ecef,#232831)"></i>Healthy range</span><span><i style="background:var(--up);border-radius:50%;width:10px"></i>Outside healthy range</span></div>
+<svg id="rad" viewBox="-30 -14 600 434" role="img" aria-label="Radar chart of the seven phenotypes as percentiles among healthy controls"></svg>
+<div class="legend"><span><i style="background:light-dark(#e9ecef,#232831)"></i>Healthy range</span><span><i style="background:var(--hi);border-radius:50%;width:10px"></i>Outside healthy range</span></div>
 </div>
 <details><summary>Contribution of each input to risk (relative to the average memory clinic attendee)</summary><div class="bars" id="bars"></div></details>
 </div>
@@ -110,14 +110,15 @@ function radar(vals){
   {const g=-Math.PI/2-Math.PI/N;[[0.5,'50'],[0.95,'95']].forEach(([f,t])=>{s+=`<text x="${(CX+R*f*Math.cos(g)).toFixed(1)}" y="${(CY+R*f*Math.sin(g)-3).toFixed(1)}" font-size="11" fill="var(--mute)" text-anchor="middle">${t}</text>`})}
   const pts=[];vals.forEach((x,i)=>{if(x!=null&&!isNaN(x)){const p=pct(M.V[i].k,x);pts.push({i,p})}});
   if(pts.length>=3){const d=pts.map((o,j)=>{const [x,y]=P(o.i,R*Math.min(o.p,100)/100);return (j?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join('')+'Z';
-    s+=`<path d="${d}" fill="#1F6F8B" fill-opacity=".22" stroke="#1F6F8B" stroke-width="2.2" stroke-linejoin="round"/>`}
+    s+=`<path d="${d}" fill="#e0605a" fill-opacity=".22" stroke="#e0605a" stroke-width="2.2" stroke-linejoin="round"/>`}
   pts.forEach(o=>{const [x,y]=P(o.i,R*Math.min(o.p,100)/100);const hi=o.p>=95;
-    s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${hi?6:4}" fill="${hi?'var(--up)':'#1F6F8B'}" stroke="var(--bg)" stroke-width="${hi?1.5:0}"/>`});
+    s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${hi?6:4}" fill="${hi?'var(--hi)':'#e0605a'}" stroke="var(--bg)" stroke-width="${hi?1.5:0}"/>`});
   for(let i=0;i<N;i++){const [x,y]=P(i,R+22);const c=Math.cos(ang(i));const anchor=Math.abs(c)<0.2?'middle':(c>0?'start':'end');
-    const o=pts.find(q=>q.i===i);const col=i<4?'#1F6F8B':'#C0612B';
+    const o=pts.find(q=>q.i===i);const col=i<4?'var(--wr)':'var(--dr)';
     const sub=o?(o.p>99?'>99th percentile':o.p<1?'<1st percentile':ord(Math.round(o.p))+' percentile'):'Not entered';
-    s+=`<text x="${x.toFixed(1)}" y="${(y-2).toFixed(1)}" text-anchor="${anchor}" font-size="16" fill="${col}" font-weight="600">${esc(SHORT[i])}</text>`;
-    s+=`<text x="${x.toFixed(1)}" y="${(y+17).toFixed(1)}" text-anchor="${anchor}" font-size="14" fill="${o&&o.p>=95?'var(--up)':'var(--mute)'}">${sub}</text>`}
+    {const w=SHORT[i].split(' ');let L=[SHORT[i]];if(SHORT[i].length>16){let b=1,bd=1e9;for(let j=1;j<w.length;j++){const dd=Math.abs(w.slice(0,j).join(' ').length-w.slice(j).join(' ').length);if(dd<bd){bd=dd;b=j}}L=[w.slice(0,b).join(' '),w.slice(b).join(' ')]}
+     L.forEach((t,j)=>{s+=`<text x="${x.toFixed(1)}" y="${(y-2-(L.length-1-j)*20).toFixed(1)}" text-anchor="${anchor}" font-size="19" fill="${col}" font-weight="600">${esc(t)}</text>`})}
+    s+=`<text x="${x.toFixed(1)}" y="${(y+17).toFixed(1)}" text-anchor="${anchor}" font-size="16" fill="${o&&o.p>=95?'var(--hi)':'var(--mute)'}">${sub}</text>`}
   document.getElementById('rad').innerHTML=s;
 }
 function calc(){
